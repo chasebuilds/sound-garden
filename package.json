@@ -1,0 +1,17 @@
+{
+  "name": "sound-garden",
+  "version": "1.0.0",
+  "description": "A generative music garden in the browser: plants grow by simple rules and a sweeping band of light plays them. Web Audio and Canvas, no dependencies.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "chasebuilds",
+  "homepage": "https://chasebuilds.github.io/sound-garden/",
+  "repository": { "type": "git", "url": "https://github.com/chasebuilds/sound-garden.git" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "start": "node tools/serve.mjs 8787",
+    "bench": "node tools/bench.mjs calm moss-417 1500"
+  }
+}

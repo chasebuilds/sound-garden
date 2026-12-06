@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sound Garden, a generative music garden</title>
+<meta name="description" content="Plant seeds that grow into music. A generative garden in the browser: plants grow by simple rules and a sweeping band of light plays them. Web Audio, no dependencies.">
+<meta name="theme-color" content="#f3dcc4">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sound Garden">
+<meta property="og:description" content="Plant seeds that grow into music. A sweeping band of light plays whatever grows.">
+<meta property="og:url" content="https://chasebuilds.github.io/sound-garden/">
+<meta property="og:image" content="https://chasebuilds.github.io/sound-garden/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A painted garden bed of bellflowers, ferns and glass lilies under a band of golden light, with pollen drifting up">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sound Garden">
+<meta name="twitter:description" content="Plant seeds that grow into music. A sweeping band of light plays whatever grows.">
+<meta name="twitter:image" content="https://chasebuilds.github.io/sound-garden/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f3dcc4'/%3E%3Cpath d='M16 29V15' stroke='%235f7f45' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M16 21c-4-1-6-3-6-6 3 0 5 2 6 6z' fill='%237fa25a'/%3E%3Cpath d='M10 9c2-5 10-5 12 0 0 3-2 5-6 6-4-1-6-3-6-6z' fill='%238f7fd6'/%3E%3Ccircle cx='23' cy='6' r='2' fill='%23f2b84b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/garden.js">
+<link rel="modulepreload" href="js/render.js">
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/conductor.js">
+<link rel="modulepreload" href="js/scheduler.js">
+</head>
+<body>
+<canvas id="garden" role="img" aria-label="A garden bed. Plants grow here and a band of light plays them."></canvas>
+
+<header class="topbar glass" id="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V15" stroke="#5f7f45" stroke-width="2.4"/><path d="M16 21c-4-1-6-3-6-6 3 0 5 2 6 6z" fill="#7fa25a" stroke="none"/><path d="M10 9c2-5 10-5 12 0 0 3-2 5-6 6-4-1-6-3-6-6z" fill="#8f7fd6" stroke="none"/><circle cx="23" cy="6" r="2" fill="#f2b84b" stroke="none"/></svg>
+    <div>
+      <h1>Sound Garden</h1>
+      <p class="tag" id="nowPlaying" aria-live="off">D major pentatonic, 76 bpm</p>
+    </div>
+  </div>
+  <nav class="actions" aria-label="Garden actions">
+    <button class="pill primary" id="playBtn" type="button" aria-pressed="false" title="Wake or pause the garden (Space)">
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+      <span id="playLabel">Wake</span>
+    </button>
+    <button class="icon-btn rec" id="recBtn" type="button" title="Record a 30 second loop to WAV (R)" style="--p: 0">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></svg>
+      <span class="sr" id="recLabel">Record a 30 second loop</span>
+    </button>
+    <button class="icon-btn" id="shareBtn" type="button" title="Copy a link to this garden (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg><span class="sr">Copy share link</span></button>
+    <button class="icon-btn" id="helpBtn" type="button" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg><span class="sr">Keyboard shortcuts</span></button>
+    <button class="icon-btn" id="panelBtn" type="button" aria-expanded="true" aria-controls="panel" title="Sound settings (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="sr">Sound settings</span></button>
+  </nav>
+</header>
+
+<aside class="panel glass" id="panel" aria-label="Sound settings">
+  <section aria-labelledby="presetH">
+    <h2 id="presetH">Presets</h2>
+    <div class="chips" id="presets" role="group" aria-labelledby="presetH"></div>
+  </section>
+  <section aria-labelledby="tuneH">
+    <h2 id="tuneH">Tuning</h2>
+    <div class="row2">
+      <label class="sel"><span>Key</span><select id="key"></select></label>
+      <label class="sel"><span>Scale</span><select id="scale"></select></label>
+    </div>
+    <div class="field"><label for="bpm">Tempo</label><output for="bpm" id="bpmOut" class="num">76 bpm</output><input type="range" id="bpm" min="40" max="160" step="1"></div>
+    <div class="field"><label for="swing">Swing</label><output for="swing" id="swingOut" class="num">14%</output><input type="range" id="swing" min="0" max="0.4" step="0.01"></div>
+    <div class="toggles">
+      <button type="button" class="chip" id="seasonsBtn" aria-pressed="false" title="Seasons slowly change the mode and the weather (T)">Seasons</button>
+      <button type="button" class="chip" id="nightBtn" aria-pressed="false" title="Night sky (Y)">Night</button>
+    </div>
+  </section>
+  <section aria-labelledby="mixH">
+    <h2 id="mixH">Mix</h2>
+    <div class="field"><label for="volume">Volume</label><output for="volume" id="volumeOut" class="num">80%</output><input type="range" id="volume" min="0" max="1" step="0.01"></div>
+    <div class="field"><label for="reverb">Reverb</label><output for="reverb" id="reverbOut" class="num">50%</output><input type="range" id="reverb" min="0" max="1" step="0.01"></div>
+    <div class="field"><label for="delay">Echo</label><output for="delay" id="delayOut" class="num">32%</output><input type="range" id="delay" min="0" max="1" step="0.01"></div>
+    <div class="field"><label for="rain">Rain</label><output for="rain" id="rainOut" class="num">8%</output><input type="range" id="rain" min="0" max="1" step="0.01"></div>
+  </section>
+  <section aria-labelledby="seedH">
+    <h2 id="seedH">Seed</h2>
+    <div class="seed-row">
+      <input id="seed" type="text" spellcheck="false" autocomplete="off" aria-label="Seed" maxlength="32">
+      <button class="icon-btn" id="newSeedBtn" type="button" title="New seed and layout (N)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg><span class="sr">New seed</span></button>
+    </div>
+    <div class="row-actions">
+      <button class="pill ghost" id="regrowBtn" type="button" title="Regrow this garden from its seeds (Backspace)">Regrow</button>
+      <button class="pill ghost" id="clearBtn" type="button" title="Clear every plant (C)">Clear</button>
+      <button class="pill ghost" id="shareBtn2" type="button" title="Copy a link that regrows this garden (L)">Share</button>
+    </div>
+  </section>
+  <dl class="stats" aria-label="Garden status">
+    <div><dt>Plants</dt><dd id="stPlants" class="num">0</dd></div>
+    <div><dt>Flowers</dt><dd id="stFlowers" class="num">0</dd></div>
+    <div><dt>Voices</dt><dd id="stVoices" class="num">0</dd></div>
+    <div><dt>Season</dt><dd id="stSeason">Spring</dd></div>
+  </dl>
+</aside>
+
+<div class="dock glass" id="dock" role="radiogroup" aria-label="Tools"></div>
+
+<div class="wake" id="wake">
+  <button class="wake-card glass" id="wakeBtn" type="button">
+    <span class="wake-orb" aria-hidden="true"></span>
+    <strong>Tap to wake the garden</strong>
+    <span class="wake-sub">Sound on. The light plays what grows.</span>
+  </button>
+</div>
+
+<dialog class="help glass" id="help" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">Shortcuts</h2>
+  <table>
+    <tbody>
+      <tr><td><kbd>Space</kbd></td><td>Wake or pause</td></tr>
+      <tr><td><kbd>1</kbd> to <kbd>5</kbd></td><td>Seed: Bellflower, Harpgrass, Mistfern, Deeproot, Glass lily</td></tr>
+      <tr><td><kbd>W</kbd> <kbd>P</kbd> <kbd>G</kbd></td><td>Water, prune, wind tool</td></tr>
+      <tr><td><kbd>Enter</kbd></td><td>A gust of wind right now</td></tr>
+      <tr><td><kbd>&larr;</kbd> <kbd>&rarr;</kbd></td><td>Move the keyboard cursor; <kbd>&uarr;</kbd> <kbd>&darr;</kbd> to aim, <kbd>F</kbd> to use the tool there</td></tr>
+      <tr><td><kbd>-</kbd> <kbd>=</kbd></td><td>Tempo down or up</td></tr>
+      <tr><td><kbd>K</kbd> <kbd>M</kbd></td><td>Next key, next scale</td></tr>
+      <tr><td><kbd>T</kbd> <kbd>Y</kbd></td><td>Seasons, night</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Record a 30 second WAV loop</td></tr>
+      <tr><td><kbd>L</kbd></td><td>Copy a share link</td></tr>
+      <tr><td><kbd>N</kbd> <kbd>Backspace</kbd> <kbd>C</kbd></td><td>New seed, regrow, clear</td></tr>
+      <tr><td><kbd>O</kbd></td><td>Show or hide sound settings</td></tr>
+      <tr><td><kbd>?</kbd> <kbd>Esc</kbd></td><td>This help, close</td></tr>
+    </tbody>
+  </table>
+  <p class="help-note">Flowers play notes as the light passes. Height sets pitch, age sets brightness, position sets pan. Roots hum the drone; Mistfern stems hold long soft tones.</p>
+  <form method="dialog"><button class="pill primary" type="submit">Close</button></form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sr" id="live" aria-live="polite"></div>
+<noscript><p class="noscript">Sound Garden needs JavaScript to grow.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
