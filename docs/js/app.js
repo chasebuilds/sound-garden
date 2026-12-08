@@ -15,6 +15,7 @@ import { createEngine } from './audio.js';
 import { encodeWav } from './wav.js';
 import { makeLoop, peakOf } from './dsp.js';
 import { createGuide, TOOL_HINTS } from './guide.js'; // first-run guide; hooks marked [guide] below
+import { initLab } from './lab.js'; // Game Lab (lab.js, challenges.js, css/lab.css)
 
 export const GROW_EVERY = 2; // garden ticks once every two steps
 const RECORD_SECONDS = 30;
@@ -109,6 +110,7 @@ function processStep({ step, time, dur }) {
   }
   notesPlayed += notes.length;
   if (notes.length) pushVisual({ time, notes });
+  lab?.step(garden, notes, step, settings); // Game Lab: per-step stats
   marks.push({ step, time, dur });
   if (marks.length > 12) marks.shift();
 }
@@ -303,6 +305,7 @@ function previewNote(sp, y = 4) {
 
 function act(cell, dragging = false) {
   if (!cell || cell.x < 0 || cell.x >= garden.cols) return;
+  if (lab?.blocked(tool)) return; // Game Lab: out of seeds
   const L = currentLayout();
   if (tool === 'water') {
     water(garden, cell.x, 2, dragging ? 0.18 : 0.5);
@@ -336,6 +339,7 @@ function act(cell, dragging = false) {
       toast(garden.plants.length >= 22 ? 'The bed is full. Prune a plant or clear the bed to make room.' : 'That spot is taken. Try a patch of bare soil.');
     }
   }
+  lab?.acted(tool); // Game Lab: count seeds, water, prunes
   scheduleHash();
 }
 
@@ -742,6 +746,16 @@ window.addEventListener('keydown', (e) => {
   else if (k === '?' || k === '/') { handled(); $('help').showModal(); }
   else if (k === 'Escape') { kbCursor = null; if (isPhone() && !panel_hidden()) togglePanel(false); }
 });
+
+// ---------- Game Lab hook: a Lab button, a goal pill, challenges (everything else is in lab.js) ----------
+let lab = null;
+if (!DEMO) {
+  lab = initLab({
+    garden: () => garden, settings: () => settings, scale: () => activeScale(scheduler.step, settings),
+    load: (patch) => update(patch, true), wake, toast,
+    play: (ev, delay = 0) => { if (engine && awake && !paused) engine.playNote(ev, ctx.currentTime + 0.02 + delay); },
+  });
+}
 
 // ---------- boot ----------
 buildDock();
