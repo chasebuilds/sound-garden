@@ -139,6 +139,7 @@ async function wake() {
         if (ctx.state !== 'running' && awake && !paused) showWake(true);
       };
     }
+    unlockIOS();
     await ctx.resume();
     awake = true;
     paused = false;
@@ -151,9 +152,35 @@ async function wake() {
     showWake(false);
     syncPlay();
     announce('The garden is awake');
+    maybeSilentHint();
   } catch (err) {
     toast(`Sound could not start: ${err.message}`);
   }
+}
+
+/** iOS Safari only unlocks audio from inside a gesture: resume, then play one silent buffer so the output is really open. */
+function unlockIOS() {
+  try {
+    ctx.resume();
+    const src = ctx.createBufferSource();
+    src.buffer = ctx.createBuffer(1, 1, 22050);
+    src.connect(ctx.destination);
+    src.start(0);
+  } catch { /* the real resume below reports failures */ }
+}
+
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/** The silent switch mutes web audio on older iOS: after the first tap, show a gentle hint once if the context still is not running. */
+function maybeSilentHint() {
+  if (!IOS || DEMO) return;
+  try { if (localStorage.getItem('sg-silent-hint')) return; } catch { /* private mode */ }
+  setTimeout(() => {
+    if (!awake || paused || !ctx) return;
+    const h = $('hint');
+    h.hidden = false;
+    try { localStorage.setItem('sg-silent-hint', '1'); } catch { /* ignore */ }
+    setTimeout(() => { h.hidden = true; }, 6000);
+  }, 1400);
 }
 
 /** A soft rising chime the moment the garden wakes, so the first second answers the tap. */
@@ -222,6 +249,8 @@ const TOOL_ICONS = {
   wind: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7"/></svg>',
 };
 
+const SHORT = { 0: 'Bell', 1: 'Harp', 2: 'Mist', 3: 'Root', 4: 'Lily' };
+
 function buildDock() {
   const dock = $('dock');
   dock.innerHTML = '';
@@ -234,7 +263,7 @@ function buildDock() {
     b.dataset.tool = t.id;
     b.title = `${t.hint} (${t.key})`;
     b.setAttribute('aria-label', `${t.name}. ${t.hint}. Shortcut ${t.key}`);
-    b.innerHTML = `<span class="ico">${i < SPECIES.length ? speciesIcon(SPECIES[i]) : TOOL_ICONS[t.id]}</span><span>${t.label}</span>`;
+    b.innerHTML = `<span class="ico">${i < SPECIES.length ? speciesIcon(SPECIES[i]) : TOOL_ICONS[t.id]}</span><span class="lbl">${t.label}</span><span class="lbl-s">${SHORT[t.id] ?? t.label}</span>`;
     b.addEventListener('click', () => {
       setTool(t.id);
       if (t.id === 'wind') doGust(garden.cols / 2);
@@ -296,12 +325,24 @@ function act(cell, dragging = false) {
       const [px] = cellCenter(L, cell.x, 1);
       renderer.burst(px, L.groundY, SPECIES[sp].colors.pollen, 12, 0.8);
       previewNote(sp);
+      seedPop(SPECIES[sp].colors.pollen);
       announce(`Planted ${SPECIES[sp].name} in column ${cell.x + 1}`);
     } else {
       toast(garden.plants.length >= 22 ? 'The bed is full. Prune or clear to make room.' : 'Something already grows there');
     }
   }
   scheduleHash();
+}
+
+let lastPoint = null;
+/** Instant DOM feedback at the fingertip: it shows on the frame of the tap, even if audio has not caught up. */
+function seedPop(color) {
+  if (!lastPoint || reducedMotion.matches) return;
+  const el = document.createElement('div');
+  el.className = 'pop';
+  el.style.cssText = `left:${lastPoint.x}px;top:${lastPoint.y}px;--c:${color}`;
+  document.body.append(el);
+  setTimeout(() => el.remove(), 650);
 }
 
 function doGust(x = garden.cols / 2) {
@@ -506,22 +547,35 @@ function pointerCell(e) {
 
 let dragging = false;
 let lastDrag = 0;
+let lastCell = null;
 canvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 && e.pointerType === 'mouse') return;
   canvas.setPointerCapture(e.pointerId);
   dragging = true;
   kbCursor = null;
-  act(pointerCell(e));
+  lastPoint = { x: e.clientX, y: e.clientY };
+  lastCell = pointerCell(e);
+  act(lastCell);
 });
 canvas.addEventListener('pointermove', (e) => {
   hover = pointerCell(e);
-  if (dragging && (tool === 'water' || tool === 'prune') && performance.now() - lastDrag > 90) {
-    lastDrag = performance.now();
-    act(hover, true);
+  if (dragging && (tool === 'water' || tool === 'prune')) {
+    // a fast thumb skips columns between events: walk every column along the path so the pour is continuous
+    const pts = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const pe of pts.length ? pts : [e]) {
+      const c = pointerCell(pe);
+      if (!c) continue;
+      if (lastCell && c.x !== lastCell.x) {
+        const n = Math.abs(c.x - lastCell.x), dir = Math.sign(c.x - lastCell.x);
+        for (let i = 1; i <= n; i++) act({ x: lastCell.x + dir * i, y: Math.round(lastCell.y + (c.y - lastCell.y) * (i / n)) }, true);
+      } else if (performance.now() - lastDrag > 90) act(c, true);
+      lastDrag = performance.now();
+      lastCell = c;
+    }
   }
 });
-canvas.addEventListener('pointerup', () => { dragging = false; });
-canvas.addEventListener('pointercancel', () => { dragging = false; });
+canvas.addEventListener('pointerup', () => { dragging = false; lastCell = null; });
+canvas.addEventListener('pointercancel', () => { dragging = false; lastCell = null; });
 canvas.addEventListener('pointerleave', () => { if (!dragging) hover = null; });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -619,10 +673,15 @@ async function share() {
   }
 }
 
+const panel_hidden = () => $('panel').hidden;
+const isPhone = () => window.matchMedia('(max-width: 760px)').matches;
 function togglePanel(force) {
   const panel = $('panel');
   const show = force ?? panel.hidden;
   panel.hidden = !show;
+  $('scrim').hidden = !(show && isPhone());
+  panel.style.transform = '';
+  panel.classList.remove('dragging');
   $('panelBtn').setAttribute('aria-expanded', String(show));
   measure();
 }
@@ -674,7 +733,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'Backspace') { handled(); update({}, true); toast('Regrown from its seeds'); }
   else if (k === 'o' || k === 'O') togglePanel();
   else if (k === '?' || k === '/') { handled(); $('help').showModal(); }
-  else if (k === 'Escape') { kbCursor = null; }
+  else if (k === 'Escape') { kbCursor = null; if (isPhone() && !panel_hidden()) togglePanel(false); }
 });
 
 // ---------- boot ----------
@@ -689,6 +748,31 @@ $('shareBtn').addEventListener('click', share);
 $('shareBtn2').addEventListener('click', share);
 $('helpBtn').addEventListener('click', () => $('help').showModal());
 $('panelBtn').addEventListener('click', () => togglePanel());
+$('scrim').addEventListener('click', () => togglePanel(false));
+// swipe the sheet down to dismiss: from the grip, or from anywhere once the content is scrolled to the top
+{
+  const panel = $('panel');
+  let y0 = null, dy = 0;
+  panel.addEventListener('pointerdown', (e) => {
+    if (!isPhone() || e.pointerType === 'mouse') return;
+    if (e.target.closest('.grip') || (panel.scrollTop <= 0 && !e.target.closest('input, select'))) { y0 = e.clientY; dy = 0; }
+  });
+  panel.addEventListener('pointermove', (e) => {
+    if (y0 === null) return;
+    dy = e.clientY - y0;
+    if (dy > 8) { panel.classList.add('dragging'); panel.style.transform = `translateY(${dy}px)`; }
+  });
+  const end = () => {
+    if (y0 === null) return;
+    const close = dy > 90;
+    y0 = null;
+    panel.classList.remove('dragging');
+    panel.style.transform = '';
+    if (close) togglePanel(false);
+  };
+  panel.addEventListener('pointerup', end);
+  panel.addEventListener('pointercancel', end);
+}
 window.addEventListener('resize', measure);
 window.addEventListener('hashchange', () => {
   const next = decodeHash(location.hash);
@@ -699,7 +783,12 @@ window.addEventListener('hashchange', () => {
 // background tabs run timers about once a second, so look further ahead there
 document.addEventListener('visibilitychange', () => {
   scheduler.lookahead = document.hidden ? 1.6 : 0.15;
+  // iOS suspends or 'interrupts' the context in the background: bring it back when we return
+  if (!document.hidden && ctx && awake && !paused && ctx.state !== 'running') {
+    ctx.resume().then(() => { engine.unmute(); resync(); }).catch(() => showWake(true));
+  }
 });
+window.addEventListener('pageshow', () => { if (ctx && awake && !paused && ctx.state !== 'running') ctx.resume().catch(() => showWake(true)); });
 if ((window.innerWidth < 760 && !DEMO) || query.get('panel') === '0') togglePanel(false);
 measure();
 

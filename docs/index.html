@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sound Garden, a generative music garden</title>
 <meta name="description" content="Plant seeds that grow into music. A generative garden in the browser: plants grow by simple rules and a sweeping band of light plays them. Web Audio, no dependencies.">
-<meta name="theme-color" content="#f3dcc4">
+<meta name="theme-color" content="#f3dcc4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d1a2c" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sound Garden">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Sound Garden">
 <meta property="og:description" content="Plant seeds that grow into music. A sweeping band of light plays whatever grows.">
@@ -50,11 +58,13 @@
     </button>
     <button class="icon-btn" id="shareBtn" type="button" title="Copy a link to this garden (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg><span class="sr">Copy share link</span></button>
     <button class="icon-btn" id="helpBtn" type="button" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg><span class="sr">Keyboard shortcuts</span></button>
-    <button class="icon-btn" id="panelBtn" type="button" aria-expanded="true" aria-controls="panel" title="Sound settings (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="sr">Sound settings</span></button>
+    <button class="icon-btn" id="panelBtn" type="button" aria-expanded="true" aria-controls="panel" title="Sound settings (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="btn-lbl" aria-hidden="true">Sound</span><span class="sr">Sound settings</span></button>
   </nav>
 </header>
 
+<div class="scrim" id="scrim" hidden></div>
 <aside class="panel glass" id="panel" aria-label="Sound settings">
+  <div class="grip" id="grip" aria-hidden="true"><span></span></div>
   <section aria-labelledby="presetH">
     <h2 id="presetH">Presets</h2>
     <div class="chips" id="presets" role="group" aria-labelledby="presetH"></div>
@@ -132,6 +142,7 @@
   <form method="dialog"><button class="pill primary" type="submit">Close</button></form>
 </dialog>
 
+<div class="hint" id="hint" role="status" hidden>No sound? Check the silent switch.</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="sr" id="live" aria-live="polite"></div>
 <noscript><p class="noscript">Sound Garden needs JavaScript to grow.</p></noscript>
