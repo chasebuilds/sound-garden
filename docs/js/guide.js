@@ -167,7 +167,7 @@ export function createGuide(opts) {
 
   function render(prev) {
     const s = state;
-    const showCard = isActive(s);
+    const showCard = isActive(s) && !!document.getElementById('wake')?.classList.contains('gone'); // never behind the wake overlay
     card.classList.toggle('show', showCard);
     root.classList.toggle('sg-active', showCard);
     document.documentElement.classList.toggle('sg-on', showCard); // lets guide.css nudge the toast below the card
