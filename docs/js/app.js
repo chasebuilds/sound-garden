@@ -14,6 +14,7 @@ import { createRenderer, layout, cellAt, cellCenter } from './render.js';
 import { createEngine } from './audio.js';
 import { encodeWav } from './wav.js';
 import { makeLoop, peakOf } from './dsp.js';
+import { createGuide, TOOL_HINTS } from './guide.js'; // first-run guide; hooks marked [guide] below
 
 export const GROW_EVERY = 2; // garden ticks once every two steps
 const RECORD_SECONDS = 30;
@@ -47,6 +48,7 @@ const visualQueue = [];
 const flashes = new Map();
 let hover = null;
 let kbCursor = null;
+let guide = null; // [guide] created at boot
 
 const clock = () => (DEMO ? virtualTime : ctx && awake ? ctx.currentTime : performance.now() / 1000);
 
@@ -151,6 +153,7 @@ async function wake() {
     showWake(false);
     syncPlay();
     announce('The garden is awake');
+    guide?.maybeStart(); // [guide]
   } catch (err) {
     toast(`Sound could not start: ${err.message}`);
   }
@@ -198,10 +201,10 @@ function syncPlay() {
 
 // ---------- tools ----------
 const TOOLS = [
-  ...SPECIES.map((s, i) => ({ id: String(i), label: s.name.split(' ')[0], name: s.name, key: String(i + 1), hint: `${s.name}: ${s.sound}` })),
-  { id: 'water', label: 'Water', name: 'Water', key: 'W', hint: 'Water the soil' },
-  { id: 'prune', label: 'Prune', name: 'Prune', key: 'P', hint: 'Cut a stem and everything above it' },
-  { id: 'wind', label: 'Wind', name: 'Wind', key: 'G', hint: 'A gust: flowers ring out and scatter seeds' },
+  ...SPECIES.map((s, i) => ({ id: String(i), label: s.name.split(' ')[0], name: s.name, key: String(i + 1), hint: TOOL_HINTS[i] })),
+  { id: 'water', label: 'Water', name: 'Water', key: 'W', hint: TOOL_HINTS.water },
+  { id: 'prune', label: 'Prune', name: 'Prune', key: 'P', hint: TOOL_HINTS.prune },
+  { id: 'wind', label: 'Wind', name: 'Wind', key: 'G', hint: TOOL_HINTS.wind },
 ];
 
 function speciesIcon(s) {
@@ -254,6 +257,7 @@ function syncDockEdges() {
 
 function setTool(id) {
   tool = id;
+  guide?.toolPicked(id); // [guide]
   for (const b of $('dock').querySelectorAll('.tool')) {
     const on = b.dataset.tool === id;
     b.setAttribute('aria-checked', String(on));
@@ -297,14 +301,16 @@ function act(cell, dragging = false) {
       renderer.burst(px, L.groundY, SPECIES[sp].colors.pollen, 12, 0.8);
       previewNote(sp);
       announce(`Planted ${SPECIES[sp].name} in column ${cell.x + 1}`);
+      guide?.event('plant'); // [guide]
     } else {
-      toast(garden.plants.length >= 22 ? 'The bed is full. Prune or clear to make room.' : 'Something already grows there');
+      toast(garden.plants.length >= 22 ? 'The bed is full. Prune a plant or clear the bed to make room.' : 'That spot is taken. Try a patch of bare soil.');
     }
   }
   scheduleHash();
 }
 
 function doGust(x = garden.cols / 2) {
+  guide?.event('gust'); // [guide]
   const dir = x < garden.cols / 2 ? 1 : -1;
   const shaken = gust(garden, 1, dir);
   const L = currentLayout();
@@ -534,6 +540,7 @@ function flushVisuals(now) {
       renderer.burst(px, L.groundY - 2, SPECIES[v.sprout.sp].colors.pollen, 6, 0.5);
       continue;
     }
+    guide?.event('note'); // [guide]
     for (const n of v.notes) {
       flashes.set(`${n.plant}:${n.x}:${n.y}`, 1);
       const [px, py] = cellCenter(L, n.x, n.y);
@@ -681,6 +688,11 @@ window.addEventListener('keydown', (e) => {
 buildDock();
 buildPanel();
 syncUI();
+// [guide] one object of getters: layout, light position, bed state. Off in the scripted demo captures.
+if (!DEMO) guide = createGuide({
+  geometry: () => ({ L: currentLayout(), W, H, pads, cols: garden.cols, ph: playheadAt(marks, clock()), awake: awake && !paused, plants: garden.plants.filter((p) => !p.dead).length }),
+  announce, burst: (...a) => renderer.burst(...a), isFree: (x) => ownerAt(garden, x, 1) === -1 && ownerAt(garden, x, -1) === -1,
+});
 $('playBtn').addEventListener('click', () => { if (!awake) wake(); else setPaused(!paused); });
 $('wakeBtn').addEventListener('click', wake);
 $('wake').addEventListener('click', (e) => { if (e.target.id === 'wake') wake(); });
