@@ -1,0 +1,104 @@
+/* Game Lab. Uses the app's glass tokens; touches nothing in app.css. */
+
+.lab-btn svg { width: 19px; height: 19px; }
+.lab-btn[aria-expanded="true"] { background: var(--card); }
+
+/* the live goal: a small pill under the top bar, never over the middle of the garden */
+.lab-pill {
+  position: fixed; z-index: 3; left: 50%; top: 76px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 2px; padding: 3px 4px 3px 4px; border-radius: var(--r-pill);
+  max-width: calc(100% - 20px); animation: lab-in .35s cubic-bezier(.2, .9, .3, 1.2);
+}
+.lab-pill[hidden] { display: none; }
+.lab-pill-main {
+  display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px 0 12px; border: 0; background: transparent;
+  cursor: pointer; border-radius: var(--r-pill); color: var(--ink); min-width: 0;
+}
+.lab-pill-main strong { font-size: 12.5px; font-weight: 650; white-space: nowrap; }
+.lab-meter { position: relative; width: 74px; height: 7px; flex: none; border-radius: 7px; background: var(--track); overflow: hidden; }
+.lab-meter i { position: absolute; inset: 0 auto 0 0; border-radius: 7px; background: linear-gradient(90deg, #8f7fd6, #f2b84b); transition: width .45s cubic-bezier(.2, .8, .2, 1); }
+.lab-pill-val, .lab-pill-seeds { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
+.lab-pill-x { width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; flex: none; }
+.lab-pill-x:hover { background: var(--card-hi); color: var(--ink); }
+.lab-pill-x svg { width: 14px; height: 14px; }
+.lab-pill.won .lab-meter i { background: #6fbf73; }
+.lab-pill.won .lab-pill-val { color: var(--ink); font-weight: 700; }
+@keyframes lab-in { from { opacity: 0; transform: translate(-50%, -8px) scale(.94); } }
+
+/* the sheet: bottom sheet on a phone, a floating card on a wide screen */
+.lab-scrim { position: fixed; inset: 0; z-index: 5; background: rgba(30, 20, 14, .22); animation: lab-fade .25s ease; }
+.lab-scrim[hidden], .lab-sheet[hidden], .lab-result[hidden] { display: none; }
+.lab-sheet {
+  position: fixed; z-index: 5; left: 50%; bottom: 0; width: min(560px, 100%); max-height: min(82vh, 760px);
+  transform: translateX(-50%); display: flex; flex-direction: column; border-radius: 26px 26px 0 0; border-bottom: 0;
+  padding: 6px 16px max(14px, env(safe-area-inset-bottom)); animation: lab-up .38s cubic-bezier(.2, .9, .3, 1);
+  background: var(--card-hi);
+}
+.lab-grab { width: 38px; height: 4px; border-radius: 4px; background: var(--track); margin: 4px auto 6px; flex: none; }
+.lab-head { display: flex; align-items: center; gap: 10px; padding: 2px 2px 8px; flex: none; }
+.lab-head h2 { margin: 0; font: 600 24px/1.1 var(--f-title); text-transform: none; letter-spacing: 0; color: var(--ink); }
+.lab-total { margin-left: auto; font-size: 12px; color: var(--ink-2); padding: 4px 9px; border-radius: var(--r-pill); background: var(--card); }
+.lab-scroll { padding-right: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 6px; display: grid; gap: 14px; }
+.lab-tier h3 { margin: 2px 2px 8px; font: 600 11px/1 var(--f-num); text-transform: uppercase; letter-spacing: 1.4px; color: var(--ink-2); display: flex; gap: 8px; align-items: baseline; }
+.lab-tier h3 small { font: 12px/1 var(--f-ui); text-transform: none; letter-spacing: 0; color: var(--ink-3); }
+.lab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.lab-card, .lab-daily {
+  text-align: left; border: 1px solid var(--glass-edge); cursor: pointer; color: var(--ink); background: var(--card);
+  transition: transform .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.lab-card { display: grid; gap: 4px; align-content: start; padding: 10px 12px 11px; border-radius: 16px; min-height: 92px; }
+.lab-card:hover, .lab-daily:hover { transform: translateY(-2px); background: var(--card-hi); box-shadow: 0 10px 20px -14px var(--shadow); }
+.lab-card.done { border-color: rgba(242, 184, 75, .65); }
+.lab-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.lab-card-top strong { font-size: 14px; font-weight: 650; }
+.lab-card-desc { font-size: 12px; line-height: 1.35; color: var(--ink-2); }
+.lab-stars { display: inline-flex; gap: 1px; font-size: 12px; letter-spacing: 0; color: var(--track); white-space: nowrap; }
+.lab-stars .on { color: #e9a526; text-shadow: 0 0 8px rgba(242, 184, 75, .6); }
+
+.lab-daily {
+  display: grid; gap: 5px; padding: 14px 16px 13px; border-radius: 20px; width: 100%;
+  background: linear-gradient(135deg, rgba(143, 127, 214, .3), rgba(242, 184, 75, .3)), var(--card);
+}
+.lab-daily-tag { font: 600 10.5px/1 var(--f-num); text-transform: uppercase; letter-spacing: 1.4px; color: var(--ink-2); }
+.lab-daily strong { font: 600 19px/1.15 var(--f-title); }
+.lab-daily-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 12px; font-weight: 600; }
+.lab-daily-foot .lab-stars { font-size: 14px; }
+.lab-back { margin: 8px auto 0; flex: none; }
+
+/* the result card */
+.lab-result {
+  position: fixed; z-index: 5; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(360px, calc(100% - 24px)); padding: 18px 18px 16px; text-align: center; background: var(--card-hi);
+  animation: lab-up .5s cubic-bezier(.2, .9, .3, 1.15);
+}
+.lab-result h2 { margin: 0; font: 600 30px/1.1 var(--f-title); text-transform: none; letter-spacing: 0; color: var(--ink); }
+.lab-result-title { margin: 3px 0 6px; color: var(--ink-2); font-size: 13px; }
+.lab-stars.big { font-size: 34px; justify-content: center; gap: 6px; margin: 2px 0; }
+.lab-stars.big .on { animation: lab-pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.lab-stars.big span:nth-child(2) { animation-delay: .18s; }
+.lab-stars.big span:nth-child(3) { animation-delay: .36s; }
+.lab-result-sub { margin: 4px 0 10px; font-size: 12px; color: var(--ink-2); }
+.lab-share { margin: 0 0 12px; padding: 9px 10px; border-radius: 12px; background: var(--card); font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; text-align: left; }
+.lab-result-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.lab-result-row .pill { height: 34px; padding: 0 14px; }
+@keyframes lab-pop { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
+@keyframes lab-up { from { transform: translate(-50%, 28px); opacity: 0; } }
+@keyframes lab-fade { from { opacity: 0; } }
+
+/* the bloom burst canvas */
+.lab-fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 7; pointer-events: none; }
+
+@media (min-width: 761px) {
+  .lab-sheet { bottom: 18px; border-radius: 26px; border-bottom: 1px solid var(--glass-edge); }
+  .lab-pill { top: 84px; }
+  .lab-result { bottom: 24px; }
+}
+@media (max-width: 400px) {
+  .lab-card { min-height: 0; padding: 9px 10px 10px; }
+  .lab-card-desc { font-size: 11.5px; }
+  .lab-meter { width: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-pill, .lab-sheet, .lab-scrim, .lab-result, .lab-stars.big .on { animation: none !important; }
+}
