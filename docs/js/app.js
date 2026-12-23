@@ -704,11 +704,14 @@ function moveCursor(dx, dy) {
   if (kbCursor.y === 0) kbCursor.y = dy < 0 ? -1 : 1;
 }
 
+const HOLD_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'f', 'F', 'Enter', '-', '_', '=', '+']);
 window.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
   if ($('help').open && e.key !== 'Escape') return;
   const k = e.key;
   const handled = () => e.preventDefault();
+  // Holding a toggle or one-shot key must not flicker or repeat it; cursor moves, planting, gusts and tempo may repeat.
+  if (e.repeat && !HOLD_KEYS.has(k)) { if (k === ' ') handled(); return; }
   // arrow keys inside the tool dock move between tools, as a radio group should
   const toolBtn = e.target.closest?.('.tool');
   if (toolBtn && (k === 'ArrowLeft' || k === 'ArrowRight')) {
