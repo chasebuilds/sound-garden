@@ -17,3 +17,12 @@ test('only cursor, plant, gust and tempo keys may repeat', () => {
   for (const k of ['ArrowLeft', 'ArrowUp', 'f', 'Enter', '-', '=']) assert.ok(hold.has(k), k);
   for (const k of [' ', 'r', 'R', 't', 'y', 'n', 'c', 'o', 'l', 'k', 'm', 'Backspace', '1']) assert.ok(!hold.has(k), k);
 });
+
+test('K and M step forward, Shift+K and Shift+M step back, wrapping', async () => {
+  const { cycle, KEYS } = await import('../docs/js/music.js');
+  assert.equal(cycle(KEYS, KEYS[0], 1), KEYS[1]);
+  assert.equal(cycle(KEYS, KEYS[0], -1), KEYS[KEYS.length - 1]);
+  assert.equal(cycle(KEYS, KEYS[KEYS.length - 1], 1), KEYS[0]);
+  assert.match(app, /cycle\(KEYS, settings\.key, e\.shiftKey \? -1 : 1\)/);
+  assert.match(app, /cycle\(SCALE_IDS, settings\.scale, e\.shiftKey \? -1 : 1\)/);
+});

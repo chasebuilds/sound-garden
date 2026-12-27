@@ -40,7 +40,7 @@ It is written from scratch in plain JavaScript with the Web Audio API and Canvas
 | A gust of wind now | Wind button | `Enter` |
 | Keyboard cursor, then use the tool | | Arrow keys, then `F` |
 | Tempo down, up | Tempo slider | `-`, `=` |
-| Next key, next scale | Key and Scale menus | `K`, `M` |
+| Next key, next scale (Shift goes back) | Key and Scale menus | `K`, `M` |
 | Seasons, night | Toggles | `T`, `Y` |
 | Record a 30 second WAV | Red dot | `R` |
 | Copy a share link | Link button | `L` |

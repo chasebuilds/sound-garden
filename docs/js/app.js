@@ -3,7 +3,7 @@
 
 import { createGarden, plant, step as growStep, prune, water, gust, stats, ownerAt, COLS } from './garden.js';
 import { SPECIES } from './species.js';
-import { KEYS, SCALES, SCALE_IDS, heightToMidi, degreeToMidi } from './music.js';
+import { KEYS, SCALES, SCALE_IDS, heightToMidi, degreeToMidi, cycle } from './music.js';
 import { createScheduler, playhead as playheadAt, stepDuration, takeDue } from './scheduler.js';
 import { eventsForStep, droneNotes } from './conductor.js';
 import { droneLevel } from './voicing.js';
@@ -736,8 +736,8 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'f' || k === 'F') { if (kbCursor) act(kbCursor); }
   else if (k === '-' || k === '_') update({ bpm: Math.max(40, settings.bpm - 4) });
   else if (k === '=' || k === '+') update({ bpm: Math.min(160, settings.bpm + 4) });
-  else if (k === 'k' || k === 'K') update({ key: KEYS[(KEYS.indexOf(settings.key) + 1) % KEYS.length] });
-  else if (k === 'm' || k === 'M') update({ scale: SCALE_IDS[(SCALE_IDS.indexOf(settings.scale) + 1) % SCALE_IDS.length] });
+  else if (k === 'k' || k === 'K') update({ key: cycle(KEYS, settings.key, e.shiftKey ? -1 : 1) });
+  else if (k === 'm' || k === 'M') update({ scale: cycle(SCALE_IDS, settings.scale, e.shiftKey ? -1 : 1) });
   else if (k === 't' || k === 'T') update({ seasons: !settings.seasons });
   else if (k === 'y' || k === 'Y') update({ night: !settings.night });
   else if (k === 'r' || k === 'R') record();

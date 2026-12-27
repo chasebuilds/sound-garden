@@ -67,3 +67,6 @@ export function heightToMidi(row, voice, key, scaleId) {
 export function noteName(midi) {
   return `${KEYS[mod(midi, 12)]}${Math.floor(midi / 12) - 1}`;
 }
+
+// Next (dir 1) or previous (dir -1) item of a list, wrapping at both ends.
+export const cycle = (list, cur, dir) => list[(list.indexOf(cur) + dir + list.length) % list.length];
