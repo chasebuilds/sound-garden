@@ -714,9 +714,10 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat && !HOLD_KEYS.has(k)) { if (k === ' ') handled(); return; }
   // arrow keys inside the tool dock move between tools, as a radio group should
   const toolBtn = e.target.closest?.('.tool');
-  if (toolBtn && (k === 'ArrowLeft' || k === 'ArrowRight')) {
+  if (toolBtn && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Home' || k === 'End')) {
     handled();
-    const i = (TOOLS.findIndex((t) => t.id === tool) + (k === 'ArrowRight' ? 1 : -1) + TOOLS.length) % TOOLS.length;
+    const i = k === 'Home' ? 0 : k === 'End' ? TOOLS.length - 1
+      : (TOOLS.findIndex((t) => t.id === tool) + (k === 'ArrowRight' ? 1 : -1) + TOOLS.length) % TOOLS.length;
     setTool(TOOLS[i].id);
     $('dock').querySelector(`[data-tool="${TOOLS[i].id}"]`).focus();
     return;

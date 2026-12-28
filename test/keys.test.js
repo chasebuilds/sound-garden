@@ -26,3 +26,9 @@ test('K and M step forward, Shift+K and Shift+M step back, wrapping', async () =
   assert.match(app, /cycle\(KEYS, settings\.key, e\.shiftKey \? -1 : 1\)/);
   assert.match(app, /cycle\(SCALE_IDS, settings\.scale, e\.shiftKey \? -1 : 1\)/);
 });
+
+test('Home and End in the tool dock jump to the first and last tool', () => {
+  const body = app.slice(app.indexOf("const toolBtn = e.target.closest?.('.tool')"));
+  assert.match(body, /k === 'Home' \|\| k === 'End'/);
+  assert.match(body, /k === 'Home' \? 0 : k === 'End' \? TOOLS\.length - 1/);
+});
