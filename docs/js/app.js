@@ -11,6 +11,7 @@ import { PRESETS, PRESET_IDS, environment, activeScale, seasonAt } from './prese
 import { decodeHash, encodeHash, parsePlants, formatPlants, presetSettings } from './state.js';
 import { createRng, randomSeedName } from './rng.js';
 import { createRenderer, layout, cellAt, cellCenter } from './render.js';
+import { createVisitors, stepVisitors, ring, startle, flowerKey } from './visitors.js';
 import { createEngine } from './audio.js';
 import { encodeWav } from './wav.js';
 import { makeLoop, peakOf } from './dsp.js';
@@ -47,6 +48,7 @@ let recording = false;
 const marks = [];
 const visualQueue = [];
 const flashes = new Map();
+const visitors = createVisitors();
 let hover = null;
 let kbCursor = null;
 let guide = null; // [guide] created at boot
@@ -565,6 +567,7 @@ canvas.addEventListener('pointerdown', (e) => {
   kbCursor = null;
   lastPoint = { x: e.clientX, y: e.clientY };
   lastCell = pointerCell(e);
+  if (lastCell) startle(visitors, lastCell.x, lastCell.y);
   act(lastCell);
 });
 canvas.addEventListener('pointermove', (e) => {
@@ -600,7 +603,9 @@ function flushVisuals(now) {
     }
     guide?.event('note'); // [guide]
     for (const n of v.notes) {
-      flashes.set(`${n.plant}:${n.x}:${n.y}`, 1);
+      const key = flowerKey(n.plant, n.x, n.y);
+      flashes.set(key, 1);
+      if (n.kind !== 'stem' && !reducedMotion.matches) ring(visitors, key, n.x, n.y);
       const [px, py] = cellCenter(L, n.x, n.y);
       const count = reducedMotion.matches ? 3 : v.big ? 16 : n.kind === 'stem' ? 6 : 11;
       renderer.burst(px, py, SPECIES[n.sp].colors.pollen, count, v.big ? 1.3 : 1);
@@ -627,11 +632,13 @@ function frame(dtOverride) {
   const ph = paused ? (marks.at(-1)?.step ?? 0) : playheadAt(marks, now);
   followLight(ph, dt);
   const t0 = performance.now();
+  const { rain } = environment(scheduler.step, settings);
+  stepVisitors(visitors, garden, dt, { rain, wind: garden.gust, still: reducedMotion.matches });
   renderer.draw({
     g: garden, dpr, W, H, pads, camera: cameraArg(), time: DEMO ? virtualTime : nowPerf / 1000, dt, playhead: ph,
     night: settings.night, season: settings.seasons ? seasonAt(scheduler.step).id : 'spring',
-    flashes, hover: kbCursor ?? hover, tool, reduced: reducedMotion.matches, rain: environment(scheduler.step, settings).rain,
-    wind: garden.gust,
+    flashes, hover: kbCursor ?? hover, tool, reduced: reducedMotion.matches, rain,
+    wind: garden.gust, visitors: visitors.list,
   });
   drawMs = drawMs * 0.95 + (performance.now() - t0) * 0.05;
   if (dt > 0) fps = fps * 0.95 + (1 / dt) * 0.05;
@@ -869,7 +876,7 @@ if (DEMO) {
   requestAnimationFrame(still);
   document.documentElement.dataset.ready = '1';
 } else {
-  window.__garden = { get garden() { return garden; }, settings, get engine() { return engine; }, wake, renderSample };
+  window.__garden = { get garden() { return garden; }, visitors, settings, get engine() { return engine; }, wake, renderSample };
   requestAnimationFrame(loop);
   setInterval(pump, 25);
   document.documentElement.dataset.ready = '1';

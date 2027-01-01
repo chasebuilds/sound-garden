@@ -5,6 +5,7 @@
 
 import { createRng } from './rng.js';
 import { SPECIES } from './species.js';
+import { wingOpen, flowerKey } from './visitors.js';
 
 export const MAX_PARTICLES = 420;
 
@@ -13,6 +14,9 @@ const PALETTES = {
   overcast: { skyTop: '#c9cdd3', skyMid: '#dcdcd8', skyLow: '#e4ddd0', sun: '#f4f1ea', sunGlow: 'rgba(255,250,240,0.35)', hills: ['#b9bcb2', '#a3a898', '#8c937c'], soilTop: '#7a5a42', soilBot: '#45302a', grass: '#7f9658', wet: [34, 46, 66], beam: [255, 236, 190], beamA: 0.18, dry: '#a8946c' },
   night: { skyTop: '#141b33', skyMid: '#26294a', skyLow: '#3b3555', sun: '#f3efe0', sunGlow: 'rgba(190,200,255,0.28)', hills: ['#2c2d47', '#25263c', '#1d1e30'], soilTop: '#3a2a26', soilBot: '#1d1514', grass: '#3d5040', wet: [20, 30, 60], beam: [170, 200, 255], beamA: 0.16, dry: '#6d6150' },
 };
+// wing, edge, spot. Butterflies by day, moths that catch the moonlight by night
+const BUTTERFLIES = [['#f08a3c', '#4a2413', '#fff3dc'], ['#4f8fe0', '#1d2f5c', '#e4f1ff'], ['#f6d34a', '#7a5a1c', '#fff8d8'], ['#e9779b', '#5c2140', '#ffe6ee']];
+const MOTHS = [['#c9f0c4', '#6d9a86', '#fff6c9'], ['#e6dcf7', '#8b7bb5', '#ffe9c4'], ['#f3e3c2', '#a58a62', '#fffbe8'], ['#bfe3f2', '#6a91ad', '#fff3d0']];
 const SEASON_TINT = { spring: null, summer: 'rgba(255,190,90,0.10)', autumn: 'rgba(214,120,60,0.14)', winter: 'rgba(170,200,235,0.18)' };
 
 /** A cheap integer hash to [0, 1), used for stable per-cell jitter. */
@@ -355,9 +359,45 @@ export function createRenderer(canvas) {
     c.restore();
   }
 
+  /** A butterfly seen from above, tipped to one side. open: 0 wings folded, 1 flat. */
+  function drawVisitor(c, x, y, s, [wing, edge, spot], open, tilt) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(tilt);
+    c.lineJoin = 'round';
+    c.strokeStyle = edge;
+    c.lineWidth = Math.max(0.8, s * 0.07);
+    for (const side of [-1, 1]) {
+      c.save();
+      c.scale(side * (0.18 + 0.82 * open), 1);
+      c.fillStyle = wing;
+      // hind wing, then the larger fore wing over it
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.bezierCurveTo(s * 0.5, -s * 0.02, s * 0.58, s * 0.3, s * 0.34, s * 0.46);
+      c.bezierCurveTo(s * 0.2, s * 0.52, s * 0.06, s * 0.3, 0, s * 0.08);
+      c.fill(); c.stroke();
+      c.beginPath();
+      c.moveTo(0, s * 0.04);
+      c.bezierCurveTo(s * 0.12, -s * 0.4, s * 0.5, -s * 0.66, s * 0.72, -s * 0.5);
+      c.bezierCurveTo(s * 0.84, -s * 0.34, s * 0.6, s * 0.04, 0, s * 0.08);
+      c.fill(); c.stroke();
+      c.fillStyle = spot;
+      c.beginPath(); c.arc(s * 0.54, -s * 0.34, s * 0.08, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(s * 0.32, s * 0.28, s * 0.06, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+    c.fillStyle = edge;
+    c.beginPath(); c.ellipse(0, 0, s * 0.06, s * 0.3, 0, 0, Math.PI * 2); c.fill();
+    c.lineWidth = Math.max(0.6, s * 0.03);
+    c.beginPath(); c.moveTo(0, -s * 0.26); c.quadraticCurveTo(-s * 0.04, -s * 0.46, -s * 0.16, -s * 0.54);
+    c.moveTo(0, -s * 0.26); c.quadraticCurveTo(s * 0.04, -s * 0.46, s * 0.16, -s * 0.54); c.stroke();
+    c.restore();
+  }
+
   /**
    * Draw a frame. view: { g, dpr, W, H, pads, time, dt, playhead,
-   * night, season, flashes (Map key -> 0..1), hover, tool, reduced, rain, wind }
+   * night, season, flashes (Map key -> 0..1), hover, tool, reduced, rain, wind, visitors }
    */
   function draw(view) {
     const { g, dpr, time: t, reduced } = view;
@@ -424,6 +464,7 @@ export function createRenderer(canvas) {
 
     // plants
     const gustSway = g.gust;
+    const perches = new Map(); // where each flower is really drawn, sway and all
     for (const p of g.plants) {
       const sp = SPECIES[p.sp];
       const wilt = p.dead ? 1 : Math.max(0, Math.min(1, (0.6 - p.health) / 0.6));
@@ -530,7 +571,9 @@ export function createRenderer(canvas) {
       for (const cl of p.cells) {
         if (cl.kind !== 'flower') continue;
         const [fx, fy] = at(cl);
-        const flash = view.flashes.get(`${p.id}:${cl.x}:${cl.y}`) ?? 0;
+        const fkey = flowerKey(p.id, cl.x, cl.y);
+        perches.set(fkey, [fx, fy]);
+        const flash = view.flashes.get(fkey) ?? 0;
         const open = Math.min(1, 0.35 + cl.age / 10);
         if (flash > 0.02) {
           c.globalCompositeOperation = glowMode;
@@ -542,6 +585,24 @@ export function createRenderer(canvas) {
         }
         drawFlower(c, sp.voice.kind, fx, fy, cell * (sp.voice.kind === 'chime' ? 1.4 : 1.05) * open, flowerCol, sp.colors.glow, flash, t, wilt);
       }
+    }
+
+    for (const b of view.visitors ?? []) {
+      const open = wingOpen(b, reduced);
+      let vx = x0 + (b.x + 0.5) * cell, vy = groundY - (b.y - 0.5) * cell;
+      const perch = perches.get(b.key);
+      // ease from the flight path onto the swaying flower
+      if (perch) { vx += (perch[0] - vx) * b.settle; vy += (perch[1] - cell * 0.3 - vy) * b.settle; }
+      if (view.night) {
+        const gs = cell * 1.3;
+        c.globalCompositeOperation = 'lighter';
+        c.globalAlpha = 0.2;
+        c.drawImage(sprite(MOTHS[b.morph][0]), vx - gs, vy - gs, gs * 2, gs * 2);
+        c.globalAlpha = 1;
+        c.globalCompositeOperation = 'source-over';
+      }
+      const lean = Math.max(-0.9, Math.min(0.9, b.vx * 0.22)) * (1 - b.settle) + (b.morph % 2 ? 0.35 : -0.35) * b.settle;
+      drawVisitor(c, vx, vy, Math.max(15, cell * 0.95), (view.night ? MOTHS : BUTTERFLIES)[b.morph], open, lean);
     }
 
     // rain streaks, stateless so they cost nothing to keep

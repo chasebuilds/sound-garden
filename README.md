@@ -20,6 +20,7 @@ It is written from scratch in plain JavaScript with the Web Audio API and Canvas
 
 - **Five voices that grow.** Bellflower (soft bell), Harpgrass (plucked string), Mistfern (breathy pad whose stems hold long soft tones), Deeproot (low drone, deep roots) and Glass lily (inharmonic glassy chime). Each has its own growth habit: height, spread, branching, thirst, lifespan.
 - **A living automaton.** Water seeps and spreads through the soil, the canopy shades what grows below, plants spend energy to grow one cell at a time, bloom, wilt, die, decay and reseed. A planted bed keeps cycling on its own (the tests grow one for over twenty minutes of garden time).
+- **Butterflies that follow the music.** A blooming garden attracts up to six. When a flower rings, the nearest free one flies over to land on it, and one already sitting there hops up with the note. Click close to one and it takes off, a gust shakes them all loose, heavy rain sends them home, and at night they turn into pale moths. They only watch: a shared link still grows the same garden.
 - **Tools:** plant each species, water (drag to pour), prune (cuts a stem and everything above it), and wind (every flower rings out in a sweep and seeds scatter downwind).
 - **Musical controls:** key, eight scales and modes, tempo, swing, plus a **Seasons** mode that slowly moves spring (major pentatonic) through summer (lydian), autumn (suspended) and winter (minor pentatonic), changing the weather and the growth rate with it.
 - **Presets:** Calm, Rain, Night and Sprout.
@@ -147,6 +148,7 @@ docs/                     the site GitHub Pages serves
   js/audio.js             the Web Audio engine, live or offline
   js/recorder-worklet.js  AudioWorklet that captures the master for recording
   js/render.js            Canvas 2D painter
+  js/visitors.js          butterflies and moths: where they fly and land (pure)
   js/app.js               UI, input, clock, frame loop
   og.png                  social preview
   media/                  hero GIF and audio sample
@@ -172,7 +174,7 @@ Add `?demo=1&preset=calm&seed=moss-417&frames=120` for a deterministic, clock-fr
 node --test
 ```
 
-201 tests, Node 20 or newer, nothing to install. They cover growth determinism (the same seed and actions give a byte-identical garden), occupancy and parent integrity, species and global caps over long runs, drought killing a plant, pruning, wind, light and water; quantization for every key and every scale; the scheduler never scheduling in the past, respecting the lookahead, swing, tempo changes, skipping after a stall, dropping a stale visual backlog; the voice pool never exceeding its limit and stealing the right voice; envelopes starting and ending at zero with no zero exponential target; note recipes finite and bounded even from garbage input; WAV header fields, sizes, sample conversion and a round trip; the impulse response decaying and the limiter curve never reaching 1; the loop crossfade; the phone layout zooming, panning and hit testing where it draws; URL round trips for every key, scale and preset; presets and seasons; the first-run guide steps and when its card may show; Game Lab challenge goals and scoring; held keys not re-firing toggles; Home and End in the tool dock; and repository hygiene. CI runs them on Ubuntu and Windows with Node 20 and 22.
+211 tests, Node 20 or newer, nothing to install. They cover growth determinism (the same seed and actions give a byte-identical garden), occupancy and parent integrity, species and global caps over long runs, drought killing a plant, pruning, wind, light and water; quantization for every key and every scale; the scheduler never scheduling in the past, respecting the lookahead, swing, tempo changes, skipping after a stall, dropping a stale visual backlog; the voice pool never exceeding its limit and stealing the right voice; envelopes starting and ending at zero with no zero exponential target; note recipes finite and bounded even from garbage input; WAV header fields, sizes, sample conversion and a round trip; the impulse response decaying and the limiter curve never reaching 1; the loop crossfade; the phone layout zooming, panning and hit testing where it draws; URL round trips for every key, scale and preset; presets and seasons; butterflies landing on real flowers, answering notes and never changing the garden; the first-run guide steps and when its card may show; Game Lab challenge goals and scoring; held keys not re-firing toggles; Home and End in the tool dock; and repository hygiene. CI runs them on Ubuntu and Windows with Node 20 and 22.
 
 ## License
 
